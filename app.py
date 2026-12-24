@@ -288,27 +288,66 @@ def load_pdf_text(uploaded_file) -> str:
         os.unlink(tmp_path)
 
 
-def translate_text(text: str, target_lang: str) -> str:
-    """Translate long text in ~4500-char chunks (Google Translate request limit)."""
-    if not TRANSLATION_AVAILABLE:
-        return "⚠️ Translation needs the `deep-translator` package. Run: pip install deep-translator"
-    translator = GoogleTranslator(source="auto", target=target_lang)
-    chunks = textwrap.wrap(text, 4500, break_long_words=False, replace_whitespace=False)
+    def translate_text(text: str, target_lang: str) -> str:
+       if target_lang == "en":
+        return text  # content पहले से English है
+
+    from langchain_groq import ChatGroq
+    llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0, max_retries=5)
+    chunks = textwrap.wrap(text, 3000, break_long_words=False, replace_whitespace=False)
     out = []
     for c in chunks:
-        try:
-            out.append(translator.translate(c))
-        except Exception as e:
-            out.append(f"[translation error: {e}]")
-    return " ".join(out)
+        prompt = f"Translate into Hindi. Return only the translation.\n\n{c}"
+        out.append(llm.invoke(prompt).content)
+    return "\n".join(out)
 
 
 def get_translation(key: str, text: str, lang_code: str) -> str:
     cache_key = f"{key}_{lang_code}"
     if cache_key not in st.session_state.translations:
         with st.spinner(f"Translating {key}..."):
-            st.session_state.translations[cache_key] = translate_text(text, lang_code)
-    return st.session_state.translations[cache_key]
+            try:
+                st.session_state.translations[cache_key] = translate_text(text, lang_code)
+            except Exception as e:
+                return f"Translation failed: {e}"
+    return st.session_state.translations[cache_key]    
+
+def translate_text(text: str, target_lang: str) -> str:
+    if target_lang == "en":
+        return text  # content पहले से English है
+
+    from langchain_groq import ChatGroq
+    llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0, max_retries=5)
+    chunks = textwrap.wrap(text, 3000, break_long_words=False, replace_whitespace=False)
+    out = []
+    for c in chunks:
+        prompt = f"Translate into Hindi. Return only the translation.\n\n{c}"
+        out.append(llm.invoke(prompt).content)
+    return "\n".join(out)
+
+ 
+
+# def translate_text(text: str, target_lang: str) -> str:
+#     """Translate long text in ~4500-char chunks (Google Translate request limit)."""
+#     if not TRANSLATION_AVAILABLE:
+#         return "⚠️ Translation needs the `deep-translator` package. Run: pip install deep-translator"
+#     translator = GoogleTranslator(source="auto", target=target_lang)
+#     chunks = textwrap.wrap(text, 4500, break_long_words=False, replace_whitespace=False)
+#     out = []
+#     for c in chunks:
+#         try:
+#             out.append(translator.translate(c))
+#         except Exception as e:
+#             out.append(f"[translation error: {e}]")
+#     return " ".join(out)
+
+
+# def get_translation(key: str, text: str, lang_code: str) -> str:
+#     cache_key = f"{key}_{lang_code}"
+#     if cache_key not in st.session_state.translations:
+#         with st.spinner(f"Translating {key}..."):
+#             st.session_state.translations[cache_key] = translate_text(text, lang_code)
+#     return st.session_state.translations[cache_key]
 
 
 # --------------------------------------------------------------------------- #

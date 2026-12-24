@@ -54,3 +54,8 @@ requests
 
 # Utilities
 tqdm
+
+langchain-groq
+pydub
+audioop-lts;
+python_version >="3.13"
